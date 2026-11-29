@@ -4,7 +4,7 @@ The backend API for the StreamFlix university project.
 
 This application manages film data and provides REST endpoints used by the React frontend. It is built with Spring Boot and stores data in PostgreSQL.
 
-> **Project status:** Active development. The current implementation supports creating films, retrieving the film catalogue, and retrieving individual films.
+> **Project status:** Active development. The current implementation supports accounts, activation, profiles, authentication, and film catalogue operations.
 
 ---
 
@@ -32,6 +32,7 @@ This application manages film data and provides REST endpoints used by the React
 |---|---|
 | **Java** | Application language |
 | **Spring Boot** | Application configuration and startup |
+| **Spring Security** | Authentication, route authorization and CSRF protection |
 | **Spring Web** | REST controllers and HTTP responses |
 | **Spring Data JPA** | Repository operations |
 | **Hibernate** | Maps Java entities to database tables |
@@ -111,7 +112,7 @@ Alternatively, duplicate the file through your editor and rename the copy.
 |---|---|
 | `POSTGRES_DB` | Database created during initial PostgreSQL setup |
 | `POSTGRES_USER` | PostgreSQL username |
-| `POSTGRES_PASSWORD` | Password for that database user |
+| `POSTGRES_PASSWORD` | Password for that database account |
 | `POSTGRES_PORT` | Port exposed on your computer |
 
 Replace the example password with your own local development password.
@@ -239,7 +240,7 @@ Because the path is relative, run the application with the backend root director
 |---|---|
 | `spring.config.import` | Loads local environment values |
 | `spring.datasource.url` | Specifies the PostgreSQL connection |
-| `spring.datasource.username` | Sets the database user |
+| `spring.datasource.username` | Sets the database account |
 | `spring.datasource.password` | Sets the database password |
 | `spring.jpa.hibernate.ddl-auto=update` | Allows Hibernate to update the schema based on entities |
 | `spring.jpa.show-sql=true` | Prints generated SQL during development |
@@ -260,27 +261,29 @@ The expected API address is:
 http://localhost:8080
 ```
 
-Test the catalogue endpoint:
+Test the public CSRF endpoint:
 
 ```bash
-curl -i http://localhost:8080/film
+curl -i http://localhost:8080/api/auth/csrf
 ```
 
-An empty database should return:
-
-```json
-[]
-```
+Expect HTTP 200 with `token` and `headerName` in JSON.
 
 ---
 
 ## Application Architecture
 
-All supplied application classes use the package:
+Backend packages under `com.example.streamflix`:
 
-```java
-package com.example.streamflix;
-```
+| Package | Responsibility |
+|---|---|
+| `account` | Account persistence, registration, activation and loading account credentials for Spring Security |
+| `authentication.auth` | Authentication controller, request and response records, and account roles |
+| `authentication.config` | Security filter chain, password encoder, authentication manager and CORS |
+| `authentication.jwt` | JWT validation, request authentication and refresh token persistence |
+| `authentication` | `UserResponse` for the current account |
+| `profile` | Profile creation, persistence and lookup within an account |
+| `examples` | Film controller, service, repository, model and mapper, plus shared API error handling |
 
 ### Class responsibilities
 
@@ -436,7 +439,7 @@ GET /film
 Example:
 
 ```bash
-curl -i http://localhost:8080/film
+curl -i http://localhost:8080/film -H "Authorization: Bearer $ACCESS_TOKEN"
 ```
 
 Example response:
@@ -464,7 +467,7 @@ GET /film/{id}
 Example:
 
 ```bash
-curl -i http://localhost:8080/film/1
+curl -i http://localhost:8080/film/1 -H "Authorization: Bearer $ACCESS_TOKEN"
 ```
 
 Returns a film when found, or `404 Not Found` when no film exists with the requested ID.
@@ -492,6 +495,9 @@ Example:
 ```bash
 curl -i -X POST http://localhost:8080/film/add \
   -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $ACCESS_TOKEN" \
+  -H "X-XSRF-TOKEN: $CSRF_TOKEN" \
+  -b cookies.txt \
   -d '{
     "name": "Interstellar",
     "description": "A team travels through space to find a new home for humanity.",
@@ -586,22 +592,41 @@ Unhandled failures may also use Spring's default error response structure.
 
 ## Frontend Integration
 
-The film controller allows the development frontend origin:
+React runs at `http://localhost:5173` and Spring Boot at `http://localhost:8080`. The central CORS configuration in `authentication.config.SecurityConfig` allows the React origin with credentials and accepts `Content-Type`, `Authorization` and `X-XSRF-TOKEN`.
 
-```java
-@CrossOrigin(origins = "http://localhost:5173")
+### Authentication API
+
+| Method | Endpoint | Input | Successful response |
+|---|---|---|---|
+| GET | `/api/auth/csrf` | None | 200, CSRF cookie and JSON with `token` and `headerName` |
+| POST | `/api/auth/create-account` | `email`, `password`, `password_check` | 200, local activation URL as plain text |
+| POST | `/api/auth/activate` | `id`, `token` | 200, empty body |
+| POST | `/api/auth/create-profile` | `email`, `password`, `profileName`, `age` | 200, login response for the created profile |
+| POST | `/api/auth/login` | `profileName`, `email`, `password` | 200, `accessToken`, `profileId` and refresh cookie |
+| POST | `/api/auth/refresh` | Refresh cookie | 200, new `accessToken` |
+| POST | `/api/auth/logout` | Refresh cookie when present | 204, clears refresh cookie |
+| GET | `/api/auth/me` | Bearer access token | 200, account username and roles |
+
+The listed authentication POST routes allow requests without a JWT and require CSRF validation. Other API routes, including the film endpoints and `/api/auth/me`, require a valid access token. Protected POST requests require both JWT authentication and CSRF validation. The security chain is stateless. Missing authentication on a protected route returns 401, and denied access or a failed CSRF check returns 403.
+
+### Local account activation
+
+Accounts start inactive, with a BCrypt password hash. Registration stores a hash of the activation token and, for local testing, returns the original token in a plain-text URL:
+
+```text
+http://localhost:5173/activate?token=<token>&id=<id>
 ```
 
-| Application | Development address |
-|---|---|
-| React frontend | `http://localhost:5173` |
-| Spring Boot backend | `http://localhost:8080` |
+The React activation page reads the named query parameters and submits `{ "id": 1, "token": "..." }` to the activation endpoint. On success the account becomes active and the stored activation hash is cleared. Account activation is required before profile creation. Email delivery is a future step. When it is added, deliver the link by email and remove it from the registration response.
 
-If the frontend runs on another port or hostname, review the CORS configuration and restart the backend after changing it.
+### Sending tokens from React or curl
 
-CORS controls browser cross-origin access. It does not provide authentication or authorisation.
+1. Call `GET /api/auth/csrf`. In browser fetch calls, use `credentials: 'include'` when receiving or sending cookies. In curl, save the cookies with `curl -sS -c cookies.txt http://localhost:8080/api/auth/csrf`.
+2. For POST requests, send the CSRF cookie alongside the JSON response's `token` in the header named by `headerName`. The film creation example uses `CSRF_TOKEN` for that value.
+3. After login, hold the five-minute access token in React memory and send it as `Authorization: Bearer <token>` on protected requests. The curl examples use `ACCESS_TOKEN` for that value. The selected `profileId` comes separately in the login response.
+4. Use the `HttpOnly` refresh cookie for `/refresh` when the access token expires. The backend stores the refresh token hash and expiry in PostgreSQL. On logout, the server revokes the refresh token and clears its cookie. Clear the in-memory access token and profile selection in React as well.
 
-Authentication, account management, profile management, film updates, and film deletion are not implemented in the classes documented here.
+Read registration with `response.text()`, token responses with `response.json()`, and check the status for activation and logout.
 
 ---
 
@@ -644,7 +669,7 @@ Check HTTP statuses and response bodies, not only console messages.
 | Database connection refused | Check `docker compose ps`, database logs, and the configured port |
 | Database authentication fails | Check credentials and whether the volume was initialised with older values |
 | Host port is already in use | Choose an available `POSTGRES_PORT` and recreate the database container |
-| Browser reports CORS errors | Check the actual frontend origin against the controller configuration |
+| Browser reports CORS errors | Check the actual frontend origin against `SecurityConfig.corsConfigurationSource()` |
 | Creating a film returns `400` | Check required fields and ensure `id` is omitted or `null` |
 | Film lookup returns `404` | Confirm that the requested film ID exists |
 | Frontend reports a JSON parsing error after creation | The successful POST response is empty |

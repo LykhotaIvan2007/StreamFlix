@@ -1,0 +1,148 @@
+const BASE_URL = 'http://localhost:8080/api/auth/';
+
+const authApi = {
+    getCSRF: async () => {
+        const response = await fetch(`${BASE_URL}csrf`, {
+            credentials: 'include',
+        });
+
+        if (!response.ok) {
+            throw new Error('Can not receive CSRF');
+        }
+
+        return await response.json();
+    },
+
+    createAccount: async (email, password, password_check) => {
+        const csrf = await authApi.getCSRF();
+
+        const response = await fetch(`${BASE_URL}create-account`, {
+            method: 'POST',
+            credentials: 'include',
+            headers: {
+                'Content-Type': 'application/json',
+                [csrf.headerName]: csrf.token,
+            },
+            body: JSON.stringify({
+                email,
+                password,
+                password_check,
+            }),
+        });
+
+        if (!response.ok) {
+            throw new Error(`Can not create account: ${response.status}`);
+        }
+
+        return await response.text();
+    },
+
+    activateAccount: async (token, id) =>{
+        const csrf = await authApi.getCSRF();
+
+        const response = await fetch(`${BASE_URL}activate`,{
+            method: 'POST',
+            credentials: 'include',
+            headers: {
+                'Content-Type': 'application/json',
+                [csrf.headerName]: csrf.token,
+            },
+            body: JSON.stringify({
+                token,
+                id,
+            }),
+        })
+
+        if (!response.ok) {
+            throw new Error(`Can not activate account: ${response.status}`);
+        }
+    },
+
+    login: async (email, password, profileName) => {
+        const csrf = await authApi.getCSRF();
+
+        const response = await fetch(`${BASE_URL}login`, {
+            method: 'POST',
+            credentials: 'include',
+            headers: {
+                'Content-Type': 'application/json',
+                [csrf.headerName]: csrf.token,
+            },
+            body: JSON.stringify({
+                email,
+                password,
+                profileName,
+            }),
+        });
+
+        if (!response.ok) {
+            throw new Error(`Can not sign in: ${response.status}`);
+        }
+
+        return await response.json();
+    },
+
+    createProfile: async (email, password, profileName, age) =>{
+        const csrf = await authApi.getCSRF();
+
+        const response = await fetch(`${BASE_URL}create-profile`,{
+            method: 'POST',
+            credentials: 'include',
+            headers: {
+                'Content-Type': 'application/json',
+                [csrf.headerName]: csrf.token,
+            },
+            body: JSON.stringify({
+                email,
+                password,
+                profileName,
+                age
+            }),
+        })
+
+        if (!response.ok){
+            throw new Error(`can not create profile: ${response.status}`)
+        }
+
+        return response.json();
+    },
+
+    logout: async ()=>{
+        const csrf = await authApi.getCSRF();
+
+        const response = await fetch(`${BASE_URL}logout`,{
+            method: 'POST',
+            credentials: 'include',
+            headers: {
+                'Content-Type': 'application/json',
+                [csrf.headerName]: csrf.token,
+            }
+        })
+
+        if (!response.ok){
+            throw new Error(`can not logout: ${response.status}`)
+        }
+    },
+
+    refreshAccessToken: async ()=>{
+        const csrf = await authApi.getCSRF();
+
+        const response = await fetch(`${BASE_URL}refresh`,{
+            method: 'POST',
+            credentials: 'include',
+            headers: {
+                'Content-Type': 'application/json',
+                [csrf.headerName]: csrf.token,
+            }
+        })
+
+        if (!response.ok){
+            throw new Error(`can not refresh: ${response.status}`)
+        }
+
+        return response.json();
+    }
+
+};
+
+export default authApi;
