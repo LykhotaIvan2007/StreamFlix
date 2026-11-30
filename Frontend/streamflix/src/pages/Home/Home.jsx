@@ -5,6 +5,7 @@ import styles from './Home.module.scss';
 import {useContext, useEffect, useState, useRef} from "react";
 import {AuthContext} from "../../context/AuthContext.js";
 import { fetchWithAuth } from '../../api/fetchWithAuth.js';
+import authApi from "../../api/authApi.js";
 
 export default function Home() {
 
@@ -13,6 +14,11 @@ export default function Home() {
 
     const tokenRef = useRef(accessToken);
     const isAuthenticated = Boolean(accessToken);
+
+    const logOutFromWebsite = async () =>{
+        const res = await authApi.logout()
+        saveAuth(null ,null)
+    }
 
 
     useEffect(() => {
@@ -145,6 +151,9 @@ export default function Home() {
                     ))}
                 </div>
             </main>
+            <button onClick={logOutFromWebsite}>
+                logout
+            </button>
         </div>
     );
 }

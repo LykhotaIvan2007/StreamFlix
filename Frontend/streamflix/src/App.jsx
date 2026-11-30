@@ -25,7 +25,10 @@ function App() {
             <Routes>
                 {/* Доступны без входа */}
                 <Route path="/register" element={<Registration />} />
-                <Route path="/login" element={<Login />} />
+                <Route
+                    path="/login"
+                    element={!accessToken ? <Login /> : <Navigate to="/" replace />}
+                />
                 <Route path="/create-profile" element={<CreateProfile />} />
                 <Route path="/activate-account" element={<ActivateAccount />} />
                 <Route path="/change-password" element={<ChangePassword />} />
