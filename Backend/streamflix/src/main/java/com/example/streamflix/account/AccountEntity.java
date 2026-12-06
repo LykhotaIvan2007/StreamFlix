@@ -6,11 +6,11 @@ import jakarta.persistence.*;
 import java.time.OffsetDateTime;
 
 @Entity
-@Table(name = "acounts")
+@Table(name = "accounts")
 public class AccountEntity {
 
     @Id
-    @Column(name = "id")
+    @Column(name = "account_id")
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 

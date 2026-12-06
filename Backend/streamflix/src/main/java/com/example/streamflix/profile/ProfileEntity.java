@@ -11,7 +11,7 @@ import org.hibernate.annotations.OnDeleteAction;
 public class ProfileEntity {
 
     @Id
-    @Column(name = "id")
+    @Column(name = "profile_id")
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 

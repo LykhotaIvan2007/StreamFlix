@@ -5,10 +5,19 @@ services:
       POSTGRES_DB: ${POSTGRES_DB}
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      DB_JUNIOR_USER: ${DB_JUNIOR_USER:?Set DB_JUNIOR_USER}
+      DB_JUNIOR_PASSWORD: ${DB_JUNIOR_PASSWORD:?Set DB_JUNIOR_PASSWORD}
+      DB_MID_USER: ${DB_MID_USER:?Set DB_MID_USER}
+      DB_MID_PASSWORD: ${DB_MID_PASSWORD:?Set DB_MID_PASSWORD}
+      DB_SENIOR_USER: ${DB_SENIOR_USER:?Set DB_SENIOR_USER}
+      DB_SENIOR_PASSWORD: ${DB_SENIOR_PASSWORD:?Set DB_SENIOR_PASSWORD}
+      DB_API_USER: ${DB_API_USER:?Set DB_API_USER}
+      DB_API_PASSWORD: ${DB_API_PASSWORD:?Set DB_API_PASSWORD}
     ports:
       - "127.0.0.1:${POSTGRES_PORT}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+      - ./db:/docker-entrypoint-initdb.d:ro
 
 volumes:
   postgres_data:
