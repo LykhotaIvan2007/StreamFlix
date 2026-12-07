@@ -3,7 +3,7 @@ package com.example.streamflix.examples;
 
 import jakarta.persistence.*;
 
-@Table(name = "films")
+@Table(name = "filmsexample")
 @Entity
 public class FilmEntity {
 
