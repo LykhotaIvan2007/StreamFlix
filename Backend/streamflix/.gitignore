@@ -33,3 +33,5 @@ build/
 !.env.example
 ### VS Code ###
 .vscode/
+
+.uploads

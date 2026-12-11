@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import Input from '../../components/ui/Input/Input.jsx';
 import styles from './CreateProfile.module.scss';
 import authApi from '../../api/authApi.js';
-import {useContext, useState} from "react";
+import {useContext, useRef, useState} from "react";
 import { AuthContext } from '../../context/AuthContext.js';
 import { useNavigate } from 'react-router-dom';
 
@@ -18,6 +18,9 @@ export default function CreateProfile() {
     const [error, setError] = useState('');
     const [isCreated, setIsCreated] = useState(false);
     const navigate = useNavigate();
+
+    const [image, setImage] = useState(null);
+    const imageInputRef = useRef(null);
 
     const createProfile = async () => {
         setError('');
@@ -41,7 +44,8 @@ export default function CreateProfile() {
                 email.trim(),
                 password,
                 profileName.trim(),
-                numericAge
+                numericAge,
+                image
             );
 
             saveAuth(data.accessToken, data.profileId);
@@ -89,13 +93,22 @@ export default function CreateProfile() {
                             </div>
 
                             <div className={styles.pictureDetails}>
-                                <button className={styles.pictureButton} type="button">
-                                    Add picture
+                                <input
+                                    ref={imageInputRef}
+                                    type="file"
+                                    accept="image/png,image/jpeg"
+                                    hidden
+                                    onChange={event => setImage(event.target.files?.[0] ?? null)}
+                                />
+
+                                <button
+                                    className={styles.pictureButton}
+                                    type="button"
+                                    onClick={() => imageInputRef.current?.click()}
+                                >
+                                    {image ? 'Change picture' : 'Add picture'}
                                 </button>
 
-                                <span className={styles.optionalText}>
-                  Optional — you can add it later.
-                </span>
                             </div>
                         </div>
 

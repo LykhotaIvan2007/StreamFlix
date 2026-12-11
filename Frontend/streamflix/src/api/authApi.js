@@ -82,26 +82,32 @@ const authApi = {
         return await response.json();
     },
 
-    createProfile: async (email, password, profileName, age) =>{
+    createProfile: async (email, password, profileName, age, image = null) => {
         const csrf = await authApi.getCSRF();
+        const formData = new FormData();
 
-        const response = await fetch(`${BASE_URL}create-profile`,{
+        formData.append(
+            'profile',
+            new Blob(
+                [JSON.stringify({ email, password, profileName, age })],
+                { type: 'application/json' }
+            )
+        );
+
+        formData.append('image', image);
+
+
+        const response = await fetch(`${BASE_URL}create-profile`, {
             method: 'POST',
             credentials: 'include',
             headers: {
-                'Content-Type': 'application/json',
                 [csrf.headerName]: csrf.token,
             },
-            body: JSON.stringify({
-                email,
-                password,
-                profileName,
-                age
-            }),
-        })
+            body: formData,
+        });
 
-        if (!response.ok){
-            throw new Error(`can not create profile: ${response.status}`)
+        if (!response.ok) {
+            throw new Error(`Can not create profile: ${response.status}`);
         }
 
         return response.json();

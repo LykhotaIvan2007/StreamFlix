@@ -7,10 +7,12 @@ import com.example.streamflix.authentication.UserResponse;
 import com.example.streamflix.authentication.jwt.RefreshEntity;
 import com.example.streamflix.authentication.jwt.RefreshTokenService;
 import com.example.streamflix.authentication.jwt.JwtService;
+import com.example.streamflix.mail.EmailService;
 import com.example.streamflix.profile.ProfileCreationRequest;
 import com.example.streamflix.profile.ProfileService;
 import jakarta.validation.Valid;
 import org.springframework.http.*;
+import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -19,6 +21,7 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.time.Duration;
 import java.util.List;
@@ -33,13 +36,15 @@ public class AuthController {
     private final AccountService accountService;
     private final RefreshTokenService refreshTokenService;
     private final ProfileService profileService;
+    private final EmailService emailService;
 
-    public AuthController(AuthenticationManager authenticationManager, JwtService jwtService, AccountService accountService, RefreshTokenService refreshTokenService, ProfileService profileService) {
+    public AuthController(AuthenticationManager authenticationManager, JwtService jwtService, AccountService accountService, RefreshTokenService refreshTokenService, ProfileService profileService, EmailService emailService) {
         this.authenticationManager = authenticationManager;
         this.jwtService = jwtService;
         this.accountService = accountService;
         this.refreshTokenService = refreshTokenService;
         this.profileService = profileService;
+        this.emailService = emailService;
     }
 
 
@@ -58,7 +63,7 @@ public class AuthController {
         UserDetails userDetails = (UserDetails) authentication.getPrincipal();
 
         Long profileId = profileService.findProfileId(
-                userDetails.getUsername(), // email проверенного аккаунта
+                userDetails.getUsername(),
                 loginRequest.profileName()
         );
 
@@ -71,11 +76,15 @@ public class AuthController {
                 .body(new AuthResponse(accessToken, profileId));
     }
 
-    @PostMapping("/create-profile")
+    @PostMapping(
+            value = "/create-profile",
+            consumes = MediaType.MULTIPART_FORM_DATA_VALUE
+    )
     public ResponseEntity<AuthResponse> createProfile(
-             @Valid @RequestBody ProfileCreationRequest profileCreationRequest
+            @Valid @RequestPart("profile") ProfileCreationRequest profileCreationRequest,
+            @RequestPart(value = "image", required = true) MultipartFile image
             ){
-        profileService.createProfile(profileCreationRequest);
+        profileService.createProfile(profileCreationRequest, image);
         return this.login(new LoginRequest(
                 profileCreationRequest.profileName(),
                 profileCreationRequest.email(),
@@ -94,6 +103,12 @@ public class AuthController {
 
         String activationUrl = "http://localhost:5173/activate?token="
                 + result.token() + "&id=" + result.id();
+
+        emailService.sendEmail(
+                registerRequest.email(),
+                activationUrl
+        );
+
 
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())

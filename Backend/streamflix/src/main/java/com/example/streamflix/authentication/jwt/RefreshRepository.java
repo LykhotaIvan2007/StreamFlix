@@ -16,4 +16,5 @@ public interface RefreshRepository extends JpaRepository<RefreshEntity, String> 
     @Modifying
     @Query("delete from RefreshEntity r where r.expiresAt <= :now")
     int deleteExpired(@Param("now") OffsetDateTime now);
+
 }

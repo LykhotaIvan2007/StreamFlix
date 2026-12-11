@@ -26,10 +26,14 @@ public class ProfileEntity {
     @Column(name = "age", nullable = false)
     private int age;
 
-    public ProfileEntity(AccountEntity account, String name, int age) {
+    @Column(name = "image_path", nullable = false)
+    String image_path;
+
+    public ProfileEntity(AccountEntity account, String name, int age, String image_path) {
         this.account = account;
         this.name = name;
         this.age = age;
+        this.image_path = image_path;
     }
 
     public ProfileEntity() {
@@ -65,5 +69,13 @@ public class ProfileEntity {
 
     public void setAge(int age) {
         this.age = age;
+    }
+
+    public String getImage_path() {
+        return image_path;
+    }
+
+    public void setImage_path(String image_path) {
+        this.image_path = image_path;
     }
 }
