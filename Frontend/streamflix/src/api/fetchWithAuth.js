@@ -18,7 +18,7 @@ export async function fetchWithAuth(url, options, accessToken, onRefresh) {
 
         onRefresh(data.accessToken);
 
-        // Повторяем запрос один раз с новым токеном.
+
         response = await sendRequest(data.accessToken);
     }
 

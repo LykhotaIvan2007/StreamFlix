@@ -13,6 +13,8 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.Base64;
 import java.util.HexFormat;
 import org.springframework.transaction.annotation.Transactional;
@@ -57,7 +59,11 @@ public class AccountService {
 
     @Transactional
     public void activate(ActivateRequest request) {
-        int updated = accountRepository.activate(request.id(), hashToken(request.token()));
+        int updated = accountRepository.activate(
+                request.id(),
+                hashToken(request.token()),
+                OffsetDateTime.now(ZoneOffset.UTC)
+        );
 
         if (updated == 0) {
             throw new ResponseStatusException(

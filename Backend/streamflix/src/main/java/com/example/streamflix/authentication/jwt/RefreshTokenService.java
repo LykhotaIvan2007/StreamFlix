@@ -3,6 +3,7 @@ package com.example.streamflix.authentication.jwt;
 import com.example.streamflix.account.AccountEntity;
 import com.example.streamflix.account.AccountRepository;
 import com.example.streamflix.account.DatabaseUserDetailsService;
+import com.example.streamflix.profile.ProfileRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.security.core.userdetails.UserDetails;

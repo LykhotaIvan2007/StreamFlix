@@ -10,6 +10,12 @@ export function AuthProvider({ children }) {
     const saveAuth = useCallback((token, id) => {
         setAccessToken(token);
         setProfileId(id);
+
+        if (token && id != null) {
+            sessionStorage.setItem('streamflix.profileId', String(id));
+        } else {
+            sessionStorage.removeItem('streamflix.profileId');
+        }
     }, []);
 
     useEffect(() => {
@@ -20,8 +26,8 @@ export function AuthProvider({ children }) {
                 const data = await authApi.refreshAccessToken();
 
                 if (!cancelled) {
-                    setAccessToken(data.accessToken);
-                    setProfileId(data.profileId ?? null);
+                    const savedId = sessionStorage.getItem('streamflix.profileId');
+                    saveAuth(data.accessToken, savedId === null ? null : Number(savedId));
                 }
             } catch (error) {
                 if (!cancelled) {

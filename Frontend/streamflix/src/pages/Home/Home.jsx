@@ -11,6 +11,7 @@ export default function Home() {
 
     const { accessToken, saveAuth, profileId } = useContext(AuthContext);
     const [films, setFilms] = useState([]);
+    const [avatar, setAvatar] = useState(null);
 
     const tokenRef = useRef(accessToken);
     const isAuthenticated = Boolean(accessToken);
@@ -69,6 +70,52 @@ export default function Home() {
         };
     }, [isAuthenticated, profileId, saveAuth]);
 
+    useEffect(() => {
+        if (!isAuthenticated || profileId == null) return;
+
+        let cancelled = false;
+        let objectUrl;
+
+        const loadAvatar = async () => {
+            try {
+                const response = await fetchWithAuth(
+                    `http://localhost:8080/api/profile/${profileId}/image`,
+                    {},
+                    tokenRef.current,
+                    (newToken) => {
+                        if (!cancelled) {
+                            tokenRef.current = newToken;
+                            saveAuth(newToken, profileId);
+                        }
+                    },
+                );
+
+                if (response.status === 404) return;
+
+                if (!response.ok) {
+                    throw new Error(`Failed to load avatar: ${response.status}`);
+                }
+
+                const image = await response.blob();
+
+                if (!cancelled) {
+                    objectUrl = URL.createObjectURL(image);
+                    setAvatar({ profileId, url: objectUrl });
+                }
+            } catch (error) {
+                if (!cancelled) console.error(error);
+            }
+        };
+
+        loadAvatar();
+
+        return () => {
+            cancelled = true;
+            if (objectUrl) URL.revokeObjectURL(objectUrl);
+            setAvatar(null);
+        };
+    }, [isAuthenticated, profileId, saveAuth]);
+
     return (
         <div className={styles.page}>
             <header className={styles.header}>
@@ -122,17 +169,15 @@ export default function Home() {
                     to="/profile"
                     aria-label="Go to profile"
                 >
-                    <svg
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="1.8"
-                        strokeLinecap="round"
-                        aria-hidden="true"
-                    >
-                        <circle cx="12" cy="8" r="3.5" />
-                        <path d="M5 20v-1a7 7 0 0 1 14 0v1" />
-                    </svg>
+                    {isAuthenticated && avatar?.url && avatar.profileId === profileId ? (
+                        <img className={styles.profileAvatar} src={avatar.url} alt="" />
+                    ) : (
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                             strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+                            <circle cx="12" cy="8" r="3.5" />
+                            <path d="M5 20v-1a7 7 0 0 1 14 0v1" />
+                        </svg>
+                    )}
                 </Link>
             </header>
 
