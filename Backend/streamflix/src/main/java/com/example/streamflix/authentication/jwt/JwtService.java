@@ -70,7 +70,7 @@ public class JwtService {
                 .subject(userDetails.getUsername())
                 .claim("roles", roles)
                 .issuedAt(Date.from(now))
-                .expiration(Date.from(now.plus(this.expirationMinutes, ChronoUnit.MINUTES)))
+                .expiration(Date.from(now.plus(expirationMinutes, ChronoUnit.MINUTES)))
                 .signWith(this.key)
                 .compact();
     }
@@ -96,6 +96,10 @@ public class JwtService {
         }catch (JwtException | IllegalArgumentException ex){
             throw new InvalidJwtException("Invalid or expired token", ex);
         }
+    }
+
+    public Long extractProfileId(String token) {
+        return this.parseClaims(token).get("profileId", Long.class);
     }
 
 

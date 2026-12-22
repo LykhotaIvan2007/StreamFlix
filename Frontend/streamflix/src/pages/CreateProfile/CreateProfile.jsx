@@ -1,32 +1,32 @@
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { useContext, useRef, useState } from 'react';
 import Input from '../../components/ui/Input/Input.jsx';
 import styles from './CreateProfile.module.scss';
 import authApi from '../../api/authApi.js';
-import {useContext, useRef, useState} from "react";
 import { AuthContext } from '../../context/AuthContext.js';
-import { useNavigate } from 'react-router-dom';
 
 export default function CreateProfile() {
+    const { selectProfile } = useContext(AuthContext);
 
-    const { saveAuth } = useContext(AuthContext);
-    const [email, setEmail] = useState('');
-    const [password, setPassword] = useState('');
     const [profileName, setProfileName] = useState('');
     const [age, setAge] = useState('');
+    const [image, setImage] = useState(null);
 
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState('');
-    const [isCreated, setIsCreated] = useState(false);
+
+    const imageInputRef = useRef(null);
     const navigate = useNavigate();
 
-    const [image, setImage] = useState(null);
-    const imageInputRef = useRef(null);
+    const createProfile = async (event) => {
+        event.preventDefault();
 
-    const createProfile = async () => {
+        if (isLoading) return;
+
         setError('');
 
-        if (!email.trim() || !password || !profileName.trim() || age === '') {
-            setError('Please fill in all fields.');
+        if (!profileName.trim() || age === '' || !image) {
+            setError('Please fill in all fields and select a picture.');
             return;
         }
 
@@ -41,19 +41,18 @@ export default function CreateProfile() {
 
         try {
             const data = await authApi.createProfile(
-                email.trim(),
-                password,
                 profileName.trim(),
                 numericAge,
                 image
             );
 
-            saveAuth(data.accessToken, data.profileId);
-            setIsCreated(true);
-            navigate("/")
+            selectProfile(data);
+
+            navigate('/', { replace: true });
 
         } catch (error) {
             setError(error.message);
+
         } finally {
             setIsLoading(false);
         }
@@ -68,8 +67,14 @@ export default function CreateProfile() {
             </header>
 
             <main className={styles.main}>
-                <section className={styles.card} aria-labelledby="create-profile-title">
-                    <h1 className={styles.title} id="create-profile-title">
+                <section
+                    className={styles.card}
+                    aria-labelledby="create-profile-title"
+                >
+                    <h1
+                        className={styles.title}
+                        id="create-profile-title"
+                    >
                         Create a profile
                     </h1>
 
@@ -77,9 +82,15 @@ export default function CreateProfile() {
                         Add a personal profile for yourself or a family member.
                     </p>
 
-                    <form className={styles.form}>
+                    <form
+                        className={styles.form}
+                        onSubmit={createProfile}
+                    >
                         <div className={styles.pictureRow}>
-                            <div className={styles.avatar} aria-hidden="true">
+                            <div
+                                className={styles.avatar}
+                                aria-hidden="true"
+                            >
                                 <svg
                                     viewBox="0 0 24 24"
                                     fill="none"
@@ -98,39 +109,27 @@ export default function CreateProfile() {
                                     type="file"
                                     accept="image/png,image/jpeg"
                                     hidden
-                                    onChange={event => setImage(event.target.files?.[0] ?? null)}
+                                    onChange={event =>
+                                        setImage(
+                                            event.target.files?.[0] ?? null
+                                        )
+                                    }
                                 />
 
                                 <button
                                     className={styles.pictureButton}
                                     type="button"
-                                    onClick={() => imageInputRef.current?.click()}
+                                    onClick={() =>
+                                        imageInputRef.current?.click()
+                                    }
+                                    disabled={isLoading}
                                 >
-                                    {image ? 'Change picture' : 'Add picture'}
+                                    {image
+                                        ? 'Change picture'
+                                        : 'Add picture'}
                                 </button>
-
                             </div>
                         </div>
-
-                        <Input
-                            id="accountEmail"
-                            label="Account email"
-                            type="email"
-                            placeholder="Enter an account email"
-                            autoComplete="email"
-                            value={email}
-                            onChange={setEmail}
-                        />
-
-                        <Input
-                            id="accountPassword"
-                            label="Account password"
-                            type="password"
-                            placeholder="Enter an account password"
-                            autoComplete="current-password"
-                            value={password}
-                            onChange={setPassword}
-                        />
 
                         <Input
                             id="profileName"
@@ -142,7 +141,10 @@ export default function CreateProfile() {
                         />
 
                         <div className={styles.ageField}>
-                            <label className={styles.label} htmlFor="profileAge">
+                            <label
+                                className={styles.label}
+                                htmlFor="profileAge"
+                            >
                                 Age
                             </label>
 
@@ -156,32 +158,39 @@ export default function CreateProfile() {
                                 placeholder="Enter age"
                                 aria-describedby="age-hint"
                                 value={age}
-                                onChange={event => setAge(event.target.value)}
+                                onChange={event =>
+                                    setAge(event.target.value)
+                                }
                             />
 
-                            <p className={styles.hint} id="age-hint">
-                                Age is used to determine which movies and series this
-                                profile can see.
+                            <p
+                                className={styles.hint}
+                                id="age-hint"
+                            >
+                                Age is used to determine which movies and
+                                series this profile can see.
                             </p>
                         </div>
 
                         <button
                             className={styles.createButton}
-                            type="button"
-                            onClick={createProfile}
-                            disabled={isLoading || isCreated}
+                            type="submit"
+                            disabled={isLoading}
                         >
-                            {isLoading ? 'Creating...' : 'Create profile'}
+                            {isLoading
+                                ? 'Creating...'
+                                : 'Create profile'}
                         </button>
 
-                        {error && <p role="alert">{error}</p>}
-
-                        {isCreated && (
-                            <p role="status">Profile created successfully!</p>
+                        {error && (
+                            <p role="alert">{error}</p>
                         )}
 
-                        <Link className={styles.cancelLink} to="/login">
-                            Login
+                        <Link
+                            className={styles.cancelLink}
+                            to="/select-profile"
+                        >
+                            Cancel
                         </Link>
                     </form>
                 </section>

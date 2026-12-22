@@ -1,0 +1,225 @@
+.page {
+  min-height: 100vh;
+
+  display: flex;
+  flex-direction: column;
+
+  background: var(--color-background);
+  color: var(--color-text);
+}
+
+.header {
+  padding: 28px 48px;
+}
+
+.logo {
+  margin: 0;
+
+  color: var(--color-primary);
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+
+.main {
+  flex: 1;
+
+  display: flex;
+  justify-content: center;
+  align-items: center;
+
+  padding: 48px 24px;
+}
+
+.content {
+  width: 100%;
+  max-width: 1100px;
+
+  text-align: center;
+}
+
+.title {
+  margin: 0 0 14px;
+
+  font-size: clamp(32px, 5vw, 52px);
+  font-weight: 600;
+  letter-spacing: -1.5px;
+}
+
+.description {
+  margin: 0 0 48px;
+
+  color: var(--color-text-secondary);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.profiles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: center;
+
+  gap: 32px;
+}
+
+.profileCard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+
+  width: 160px;
+  gap: 16px;
+  padding: 0;
+
+  border: none;
+  background: transparent;
+
+  color: inherit;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    .avatar,
+    .addProfile {
+      transform: translateY(-5px);
+      border-color: var(--color-text);
+    }
+
+    .profileName,
+    .plus {
+      color: var(--color-text);
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 8px;
+    border-radius: 8px;
+  }
+}
+
+.avatar,
+.addProfile {
+  width: 100%;
+  aspect-ratio: 1;
+
+  overflow: hidden;
+
+  border: 2px solid transparent;
+  border-radius: 8px;
+
+  transition:
+          transform 0.2s ease,
+          border-color 0.2s ease,
+          background-color 0.2s ease;
+}
+
+.avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  background: var(--color-input-background);
+
+  img {
+    display: block;
+
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.avatarFallback {
+  color: var(--color-text);
+  font-size: 64px;
+  font-weight: 600;
+}
+
+.profileName {
+  max-width: 100%;
+
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  color: var(--color-text-secondary);
+  font-size: 17px;
+  font-weight: 500;
+
+  transition: color 0.2s ease;
+}
+
+.addProfile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  background: var(--color-input-background);
+  border: 2px dashed var(--color-border);
+
+  &:hover {
+    background: var(--color-input-background-focus);
+  }
+}
+
+.plus {
+  color: var(--color-text-secondary);
+
+  font-size: 72px;
+  font-weight: 300;
+  line-height: 1;
+
+  transition: color 0.2s ease;
+}
+
+.loading {
+  color: var(--color-text-secondary);
+  font-size: 16px;
+}
+
+.error {
+  color: var(--color-primary);
+  font-size: 16px;
+}
+
+.footer {
+  padding: 24px;
+
+  color: var(--color-text-muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+@media (max-width: 600px) {
+  .header {
+    padding: 24px;
+  }
+
+  .logo {
+    font-size: 26px;
+  }
+
+  .profiles {
+    gap: 24px;
+  }
+
+  .profileCard {
+    width: 120px;
+  }
+
+  .profileName {
+    font-size: 15px;
+  }
+
+  .plus {
+    font-size: 56px;
+  }
+
+  .description {
+    margin-bottom: 32px;
+  }
+}

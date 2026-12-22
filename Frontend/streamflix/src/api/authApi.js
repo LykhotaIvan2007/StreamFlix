@@ -1,4 +1,5 @@
 const BASE_URL = 'http://localhost:8080/api/auth/';
+const PROFILE_URL = "http://localhost:8080/api/profile/"
 
 const authApi = {
     getCSRF: async () => {
@@ -58,7 +59,7 @@ const authApi = {
         }
     },
 
-    login: async (email, password, profileName) => {
+    login: async (email, password) => {
         const csrf = await authApi.getCSRF();
 
         const response = await fetch(`${BASE_URL}login`, {
@@ -71,7 +72,6 @@ const authApi = {
             body: JSON.stringify({
                 email,
                 password,
-                profileName,
             }),
         });
 
@@ -82,20 +82,20 @@ const authApi = {
         return await response.json();
     },
 
-    createProfile: async (email, password, profileName, age, image = null) => {
+    createProfile: async (profileName, age, image) => {
         const csrf = await authApi.getCSRF();
+
         const formData = new FormData();
 
         formData.append(
             'profile',
             new Blob(
-                [JSON.stringify({ email, password, profileName, age })],
+                [JSON.stringify({ profileName, age })],
                 { type: 'application/json' }
             )
         );
 
         formData.append('image', image);
-
 
         const response = await fetch(`${BASE_URL}create-profile`, {
             method: 'POST',
@@ -107,7 +107,9 @@ const authApi = {
         });
 
         if (!response.ok) {
-            throw new Error(`Can not create profile: ${response.status}`);
+            throw new Error(
+                `Can not create profile: ${response.status}`
+            );
         }
 
         return response.json();
@@ -147,6 +149,36 @@ const authApi = {
         }
 
         return response.json();
+    },
+
+    me: async () => {
+        return await fetch(`${BASE_URL}me`,{
+            credentials:'include',
+        });
+    },
+
+    getMyProfiles: async () => {
+        const response = await fetch(`${BASE_URL}my-profiles`, {
+            method: 'GET',
+            credentials: 'include',
+        });
+
+        if (!response.ok) {
+            throw new Error(
+                `Can not receive profiles: ${response.status}`
+            );
+        }
+
+        return response.json();
+    },
+
+    getProfileImage: async (profileId) =>{
+        const response = await fetch(`${PROFILE_URL}${profileId}/image`, {
+            method: 'GET',
+            credentials: 'include',
+        })
+
+        return response
     }
 
 };

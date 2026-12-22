@@ -7,13 +7,11 @@ import styles from './Login.module.scss';
 
 
 export default function Login() {
-    const [profileName, setProfileName] = useState('');
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
-    const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState('');
 
-    const { saveAuth } = useContext(AuthContext);
+    const { saveAuth, isLoading, setIsLoading } = useContext(AuthContext);
     const navigate = useNavigate();
 
     const login = async (event) => {
@@ -23,22 +21,18 @@ export default function Login() {
 
         setError('');
 
-        if (!profileName.trim() || !email.trim() || !password) {
-            setError('Please fill in all fields.');
-            return;
-        }
-
         setIsLoading(true);
 
         try {
             const data = await authApi.login(
                 email.trim(),
                 password,
-                profileName.trim()
             );
 
-            saveAuth(data.accessToken, data.profileId);
-            navigate('/', { replace: true });
+            console.log('Login response:', data);
+
+            saveAuth(data.username, data.roles);
+            navigate('/select-profile', { replace: true });
         } catch (error) {
             setError(error.message);
         } finally {
@@ -63,15 +57,6 @@ export default function Login() {
                     </p>
 
                     <form className={styles.form} onSubmit={login}>
-                        <Input
-                            id="profile"
-                            label="Profile name"
-                            type="text"
-                            placeholder="Profile name"
-                            value={profileName}
-                            onChange={setProfileName}
-                        />
-
                         <Input
                             id="email"
                             label="Email address"

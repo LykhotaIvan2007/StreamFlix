@@ -1,18 +1,17 @@
 package com.example.streamflix.authentication.auth;
 
-import com.example.streamflix.account.AccountEntity;
 import com.example.streamflix.account.AccountService;
 import com.example.streamflix.account.ActivateRequest;
-import com.example.streamflix.authentication.UserResponse;
-import com.example.streamflix.authentication.jwt.RefreshEntity;
 import com.example.streamflix.authentication.jwt.RefreshTokenService;
 import com.example.streamflix.authentication.jwt.JwtService;
 import com.example.streamflix.mail.EmailService;
 import com.example.streamflix.profile.ProfileCreationRequest;
+import com.example.streamflix.profile.ProfileEntity;
+import com.example.streamflix.profile.ProfileResponse;
 import com.example.streamflix.profile.ProfileService;
 import jakarta.validation.Valid;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.*;
-import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -38,6 +37,9 @@ public class AuthController {
     private final ProfileService profileService;
     private final EmailService emailService;
 
+    @Value("${app.jwt.expiration-minutes}")
+    private long accessTokenExpirationMinutes;
+
     public AuthController(AuthenticationManager authenticationManager, JwtService jwtService, AccountService accountService, RefreshTokenService refreshTokenService, ProfileService profileService, EmailService emailService) {
         this.authenticationManager = authenticationManager;
         this.jwtService = jwtService;
@@ -54,7 +56,7 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<AuthResponse> login(
+    public ResponseEntity<UserResponse> login(
             @RequestBody @Valid LoginRequest loginRequest
     ) {
         Authentication authentication = this.authenticationManager.authenticate(
@@ -62,34 +64,38 @@ public class AuthController {
 
         UserDetails userDetails = (UserDetails) authentication.getPrincipal();
 
-        Long profileId = profileService.findProfileId(
-                userDetails.getUsername(),
-                loginRequest.profileName()
-        );
+        List<String> roles = authentication.getAuthorities().stream()
+                .map(GrantedAuthority::getAuthority)
+                .toList();
+
 
         String accessToken = jwtService.generateToken(userDetails);
         String refreshToken = refreshTokenService.issue(userDetails.getUsername());
 
         return ResponseEntity.ok()
                 .header(HttpHeaders.SET_COOKIE, refreshCookie(refreshToken, RefreshTokenService.LIFETIME).toString())
+                .header(HttpHeaders.SET_COOKIE, accessCookie(accessToken, Duration.ofMinutes(accessTokenExpirationMinutes)).toString())
                 .cacheControl(CacheControl.noStore())
-                .body(new AuthResponse(accessToken, profileId));
+                .body(new UserResponse(loginRequest.email(), roles));
     }
 
     @PostMapping(
             value = "/create-profile",
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE
     )
-    public ResponseEntity<AuthResponse> createProfile(
+    public ResponseEntity<ProfileResponse> createProfile(
             @Valid @RequestPart("profile") ProfileCreationRequest profileCreationRequest,
-            @RequestPart(value = "image", required = true) MultipartFile image
-            ){
-        profileService.createProfile(profileCreationRequest, image);
-        return this.login(new LoginRequest(
-                profileCreationRequest.profileName(),
-                profileCreationRequest.email(),
-                profileCreationRequest.password()
-        ));
+            @RequestPart("image") MultipartFile image,
+            Authentication authentication
+    ) {
+        ProfileEntity profile = profileService.createProfile(
+                profileCreationRequest,
+                image,
+                authentication.getName()
+        );
+
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(new ProfileResponse(profile.getId(), profile.getName()));
     }
 
     @PostMapping("/create-account")
@@ -125,13 +131,29 @@ public class AuthController {
     }
 
     @PostMapping("/refresh")
-    public ResponseEntity<RefreshResponse> refresh(
-            @CookieValue(name = RefreshTokenService.COOKIE_NAME, required = false) String refreshToken
+    public ResponseEntity<UserResponse> refresh(
+            @CookieValue(
+                    name = RefreshTokenService.COOKIE_NAME,
+                    required = false
+            ) String refreshToken
     ) {
         UserDetails user = refreshTokenService.resolveUser(refreshToken);
+
+        String token = jwtService.generateToken(user);
+
+        Duration maxAge = Duration.ofMinutes(accessTokenExpirationMinutes);
+
+        List<String> roles = user.getAuthorities().stream()
+                .map(GrantedAuthority::getAuthority)
+                .toList();
+
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())
-                .body(new RefreshResponse(jwtService.generateToken(user)));
+                .header(
+                        HttpHeaders.SET_COOKIE,
+                        accessCookie(token, maxAge).toString()
+                )
+                .body(new UserResponse(user.getUsername(), roles));
     }
 
     @PostMapping("/logout")
@@ -141,17 +163,16 @@ public class AuthController {
         refreshTokenService.revoke(refreshToken);
 
         return ResponseEntity.noContent()
-                .header(HttpHeaders.SET_COOKIE, refreshCookie("", Duration.ZERO).toString())
-                .build();
+                .header(
+                        HttpHeaders.SET_COOKIE,
+                        refreshCookie("", Duration.ZERO).toString(),
+                        accessCookie("", Duration.ZERO).toString()
+                ).build();
     }
 
     @GetMapping("/me")
     public UserResponse me(Authentication authentication) {
-        List<String> roles = authentication.getAuthorities().stream()
-                .map(GrantedAuthority::getAuthority)
-                .toList();
-
-        return new UserResponse(authentication.getName(), roles);
+        return toUserResponse(authentication);
     }
 
     private ResponseCookie refreshCookie(String value, Duration maxAge) {
@@ -162,6 +183,33 @@ public class AuthController {
                 .path("/api/auth")
                 .maxAge(maxAge)
                 .build();
+    }
+
+    @GetMapping("/my-profiles")
+    public ResponseEntity<List<ProfileResponse>> getProfiles(
+            Authentication authentication
+    ) {
+        return ResponseEntity.ok(
+                profileService.getProfiles(authentication.getName())
+        );
+    }
+
+    private ResponseCookie accessCookie(String value, Duration maxAge) {
+        return ResponseCookie.from(jwtService.ACCESS_TOKEN_COOKIE, value)
+                .httpOnly(true)
+                .secure(false)
+                .sameSite("Lax")
+                .path("/")
+                .maxAge(maxAge)
+                .build();
+    }
+
+    private UserResponse toUserResponse(Authentication authentication) {
+        List<String> roles = authentication.getAuthorities().stream()
+                .map(GrantedAuthority::getAuthority)
+                .toList();
+
+        return new UserResponse(authentication.getName(), roles);
     }
 }
 

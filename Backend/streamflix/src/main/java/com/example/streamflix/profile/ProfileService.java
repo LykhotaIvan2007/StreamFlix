@@ -18,6 +18,7 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -44,21 +45,18 @@ public class ProfileService {
         }
     }
 
-    public void createProfile(
+    public ProfileEntity createProfile(
             ProfileCreationRequest profileCreationRequest,
-            MultipartFile image
+            MultipartFile image,
+            String accountEmail
     ){
 
-        AccountEntity account = accountRepository.findByEmail(profileCreationRequest.email()).orElseThrow(
+        AccountEntity account = accountRepository.findByEmail(accountEmail).orElseThrow(
                 () -> new ResponseStatusException(HttpStatus.UNAUTHORIZED)
         );
 
         if (!account.getIs_active()){
             throw new IllegalArgumentException("Account is not active");
-        }
-
-        if (!passwordEncoder.matches(profileCreationRequest.password(), account.getPassword())) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Password incorrect");
         }
 
         String originalName = image.getOriginalFilename();
@@ -90,7 +88,7 @@ public class ProfileService {
                 storedName
         );
 
-        profileRepository.save(profileEntity);
+        return profileRepository.save(profileEntity);
     }
 
     public Resource getProfileImage(
@@ -118,11 +116,10 @@ public class ProfileService {
         return new FileSystemResource(imagePath);
     }
 
-    public long findProfileId(
-            String accountEmail,
-            String profileName
-    ){
-        return profileRepository.findProfileIdByAccountEmailAndProfileName(profileName, accountEmail);
+    public List<ProfileResponse> getProfiles(String email) {
+        return profileRepository.findProfiles(email)
+                .stream()
+                .map(profile -> new ProfileResponse(profile.getId(), profile.getName())).toList();
     }
 
 }

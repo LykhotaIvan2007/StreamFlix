@@ -3,57 +3,105 @@ import { AuthContext } from './AuthContext.js';
 import authApi from '../api/authApi.js';
 
 export function AuthProvider({ children }) {
-    const [accessToken, setAccessToken] = useState(null);
-    const [profileId, setProfileId] = useState(null);
+    const [user, setUser] = useState(null);
+    const [profiles, setProfiles] = useState([]);
+    const [selectedProfile, setSelectedProfile] = useState(null);
     const [isLoading, setIsLoading] = useState(true);
 
-    const saveAuth = useCallback((token, id) => {
-        setAccessToken(token);
-        setProfileId(id);
-
-        if (token && id != null) {
-            sessionStorage.setItem('streamflix.profileId', String(id));
-        } else {
-            sessionStorage.removeItem('streamflix.profileId');
-        }
+    const saveAuth = useCallback((username, roles) => {
+        console.log('saveAuth called:', username, roles);
+        console.trace();
+        setUser(
+            {
+                username:username,
+                roles:roles
+            })
     }, []);
 
-    useEffect(() => {
-        let cancelled = false;
+    const selectProfile = useCallback((profile) => {
+        setSelectedProfile(profile);
 
+        sessionStorage.setItem(
+            'streamflix.profileId',
+            String(profile.id)
+        );
+    }, []);
+
+    const logout = useCallback(()=>{
+        setUser(null)
+        setProfiles([]);
+        setSelectedProfile(null)
+
+        sessionStorage.removeItem('streamflix.profileId');
+    },[])
+
+    useEffect(() => {
         const restoreSession = async () => {
             try {
-                const data = await authApi.refreshAccessToken();
+                const meResponse = await authApi.me();
 
-                if (!cancelled) {
-                    const savedId = sessionStorage.getItem('streamflix.profileId');
-                    saveAuth(data.accessToken, savedId === null ? null : Number(savedId));
+                let data;
+
+                if (meResponse.ok) {
+                    data = await meResponse.json();
+
+                } else if (meResponse.status === 401) {
+                    data = await authApi.refreshAccessToken();
+
+                } else {
+                    throw new Error(
+                        `Could not restore session: ${meResponse.status}`
+                    );
                 }
+
+                saveAuth(data.username, data.roles);
+
+                const savedProfileId = sessionStorage.getItem(
+                    'streamflix.profileId'
+                );
+
+                if (savedProfileId !== null) {
+                    const profilesData = await authApi.getMyProfiles();
+
+                    setProfiles(profilesData);
+
+                    const profile = profilesData.find(
+                        profile => String(profile.id) === savedProfileId
+                    );
+
+                    if (profile) {
+                        setSelectedProfile(profile);
+                    } else {
+                        sessionStorage.removeItem('streamflix.profileId');
+                    }
+                }
+
             } catch (error) {
-                if (!cancelled) {
-                    console.error('Could not restore session:', error);
-                }
+                setUser(null);
+                console.error('Could not restore session:', error);
+
             } finally {
-                if (!cancelled) {
-                    setIsLoading(false);
-                }
+                setIsLoading(false);
             }
         };
 
         restoreSession();
 
-        return () => {
-            cancelled = true;
-        };
-    }, []);
+    }, [saveAuth]);
 
     return (
         <AuthContext.Provider
             value={{
-                accessToken,
-                profileId,
+                user,
+                profiles,
+                selectedProfile,
                 isLoading,
                 saveAuth,
+                setIsLoading,
+                setProfiles,
+                setSelectedProfile,
+                logout,
+                selectProfile,
             }}
         >
             {children}

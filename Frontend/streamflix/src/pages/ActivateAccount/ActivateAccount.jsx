@@ -27,7 +27,7 @@ export default function ActivateAccount() {
         try {
             await authApi.activateAccount(token, id);
             setIsActivated(true);
-            navigate("/create-profile")
+            navigate("/login")
         } catch (error) {
             setError(error.message);
         } finally {

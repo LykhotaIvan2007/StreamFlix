@@ -1,3 +1,5 @@
 package com.example.streamflix.authentication.auth;
 
-public record RefreshResponse(String accessToken) {}
+import java.util.List;
+
+public record RefreshResponse(String username, List<String> roles) {}

@@ -1,3 +1,5 @@
 package com.example.streamflix.authentication.auth;
 
-public record AuthResponse(String accessToken, Long profileId) {}
+import java.util.List;
+
+public record AuthResponse(Long profileId, List<String> roles) {}

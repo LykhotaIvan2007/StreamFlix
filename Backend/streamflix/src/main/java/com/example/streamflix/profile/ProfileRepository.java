@@ -4,6 +4,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.List;
+
 public interface ProfileRepository extends JpaRepository<ProfileEntity, Long> {
 
     boolean existsByIdAndAccount_Email(Long profileId, String email);
@@ -26,5 +28,14 @@ public interface ProfileRepository extends JpaRepository<ProfileEntity, Long> {
         """)
     String findImagePathById(
             @Param("id") Long id
+    );
+
+    @Query("""
+        select p
+        from ProfileEntity p
+        where p.account.email = :email
+        """)
+    List<ProfileEntity> findProfiles(
+            @Param("email") String email
     );
 }

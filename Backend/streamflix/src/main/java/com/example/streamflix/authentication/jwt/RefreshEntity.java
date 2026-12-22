@@ -1,6 +1,7 @@
 package com.example.streamflix.authentication.jwt;
 
 import com.example.streamflix.account.AccountEntity;
+import com.example.streamflix.profile.ProfileEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;

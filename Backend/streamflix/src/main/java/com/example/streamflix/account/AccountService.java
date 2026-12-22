@@ -1,5 +1,6 @@
 package com.example.streamflix.account;
 
+import com.example.streamflix.authentication.auth.LoginRequest;
 import com.example.streamflix.authentication.auth.RegisterRequest;
 import com.example.streamflix.authentication.auth.Role;
 import jakarta.validation.Valid;
@@ -18,6 +19,8 @@ import java.time.ZoneOffset;
 import java.util.Base64;
 import java.util.HexFormat;
 import org.springframework.transaction.annotation.Transactional;
+
+import javax.security.auth.login.AccountNotFoundException;
 
 @Service
 public class AccountService {

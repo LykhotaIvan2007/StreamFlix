@@ -12,52 +12,124 @@ import ChangePassword from "./pages/ChangePassword/ChangePassword";
 import {useContext} from "react";
 import {AuthContext} from "./context/AuthContext.js";
 import NotFound from './pages/NotFound/NotFound.jsx';
+import SelectProfile from "./pages/SelectProfile/SelectProfile.jsx";
 
 function App() {
-
-    const { accessToken, isLoading } = useContext(AuthContext);
+    const { user, isLoading, selectedProfile } =
+        useContext(AuthContext);
 
     if (isLoading) {
         return <p>Loading...</p>;
     }
+
+    const isAuthenticated = user !== null;
+    const isProfileSelected = selectedProfile !== null;
+
+    const protectedRedirect = !isAuthenticated
+        ? '/login'
+        : '/select-profile';
+
+    const hasAccess = isAuthenticated && isProfileSelected;
+
     return (
         <Router>
             <Routes>
-                {/* Доступны без входа */}
-                <Route path="/register" element={<Registration />} />
+                <Route
+                    path="/register"
+                    element={
+                        !isAuthenticated
+                            ? <Registration />
+                            : <Navigate to="/select-profile" replace />
+                    }
+                />
+
                 <Route
                     path="/login"
-                    element={!accessToken ? <Login /> : <Navigate to="/" replace />}
+                    element={
+                        !isAuthenticated
+                            ? <Login />
+                            : <Navigate
+                                to={isProfileSelected ? '/' : '/select-profile'}
+                                replace
+                            />
+                    }
                 />
-                <Route path="/create-profile" element={<CreateProfile />} />
-                <Route path="/activate-account" element={<ActivateAccount />} />
-                <Route path="/change-password" element={<ChangePassword />} />
-                <Route path="/activate" element={<ActivateAccount />} />
-                <Route path="*" element={<NotFound />} />
 
-                {/* Требуют входа */}
+                <Route
+                    path="/activate-account"
+                    element={<ActivateAccount />}
+                />
+
+                <Route
+                    path="/change-password"
+                    element={<ChangePassword />}
+                />
+
+                <Route
+                    path="/activate"
+                    element={<ActivateAccount />}
+                />
+
+                <Route
+                    path="/create-profile"
+                    element={
+                        isAuthenticated
+                            ? <CreateProfile />
+                            : <Navigate to="/login" replace />
+                    }
+                />
+
+                <Route
+                    path="/select-profile"
+                    element={
+                        isAuthenticated
+                            ? <SelectProfile />
+                            : <Navigate to="/login" replace />
+                    }
+                />
+
                 <Route
                     path="/"
-                    element={accessToken ? <Home /> : <Navigate to="/login" replace />}
+                    element={
+                        hasAccess
+                            ? <Home />
+                            : <Navigate to={protectedRedirect} replace />
+                    }
                 />
 
                 <Route
                     path="/film/:id"
-                    element={accessToken ? <Film /> : <Navigate to="/login" replace />}
+                    element={
+                        hasAccess
+                            ? <Film />
+                            : <Navigate to={protectedRedirect} replace />
+                    }
                 />
 
                 <Route
                     path="/profile"
-                    element={accessToken ? <Profile /> : <Navigate to="/login" replace />}
+                    element={
+                        hasAccess
+                            ? <Profile />
+                            : <Navigate to={protectedRedirect} replace />
+                    }
                 />
 
                 <Route
                     path="/create-film"
-                    element={accessToken ? <CreateFilm /> : <Navigate to="/login" replace />}
+                    element={
+                        hasAccess
+                            ? <CreateFilm />
+                            : <Navigate to={protectedRedirect} replace />
+                    }
                 />
+
+                <Route path="*" element={<NotFound />} />
             </Routes>
         </Router>
     );
 }
 
-export default App
+export default App;
+
+
