@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import styles from './ProfileAvatar.module.scss';
 
-const PROFILE_URL = 'http://localhost:8080/api/profile';
+const PROFILE_URL = '/api/profile';
 
 export default function ProfileAvatar({ profile }) {
     const [imageError, setImageError] = useState(false);

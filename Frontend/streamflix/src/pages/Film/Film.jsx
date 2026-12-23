@@ -12,7 +12,7 @@ export default function Film() {
 
     const getFilmById = async()=>{
         try{
-            const response = await fetch(`http://localhost:8080/film/${id}`)
+            const response = await fetch(`/api/films/${id}`)
 
             if (!response.ok){
                 throw new Error("can not find film by id")

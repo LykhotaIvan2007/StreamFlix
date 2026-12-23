@@ -1,5 +1,5 @@
-const BASE_URL = 'http://localhost:8080/api/auth/';
-const PROFILE_URL = "http://localhost:8080/api/profile/"
+const BASE_URL = '/api/auth/';
+const PROFILE_URL = '/api/profile/';
 
 const authApi = {
     getCSRF: async () => {

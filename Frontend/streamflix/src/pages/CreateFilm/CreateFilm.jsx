@@ -10,7 +10,7 @@ export default function CreateFilm() {
 
     const createFilm = async ()=>{
         try{
-            const response = await fetch("http://localhost:8080/film/add", {
+            const response = await fetch('/api/films/add', {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
