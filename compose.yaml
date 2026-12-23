@@ -2,7 +2,9 @@ name: streamflix
 
 services:
   postgres:
-    image: postgres:17
+    build:
+      context: ./Backend/streamflix
+      dockerfile: Dockerfile.postgres
 
     environment:
       POSTGRES_DB: ${POSTGRES_DB}
@@ -22,7 +24,6 @@ services:
 
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./Backend/streamflix/db:/docker-entrypoint-initdb.d:ro
 
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
